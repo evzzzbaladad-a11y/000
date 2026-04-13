@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>2 Player Guess Game</title>
+<style>
+body{font-family:Arial;background:black;color:white;text-align:center;}
+.card{background:#111;width:420px;margin:auto;padding:30px;margin-top:70px;border-radius:15px;box-shadow:0 0 20px white;}
+button{padding:10px 20px;border:none;background:rgb(184, 183, 183);font-size:16px;border-radius:10px;cursor:pointer;}
+button.active{background:lime;color:black;font-weight:bold;}
+input{padding:10px;border-radius:8px;border:none;text-align:center;}
+.lives{color:red;font-size:20px;}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>🎯 2 Player Guess</h1>
+
+<div id="menu">
+<button onclick="createRoom()">Create Room</button><br><br>
+<input id="roomCode" placeholder="Enter Room Code">
+<button onclick="joinRoom()">Join Room</button>
+<p id="roomDisplay"></p>
+</div>
+
+<div id="game" style="display:none">
+<p id="status"></p>
+<p class="lives">Lives: <span id="lives">10</span></p>
+<input id="inputBox" type="number" min="1" max="100">
+<br><br>
+<button id="guessBtn" onclick="play()">GUESS</button>
+<p id="result"></p>
+</div>
+
+</div>
+
+<script>
+let room="";
+let player=0;
+
+async function createRoom(){
+let res=await fetch("/create_room",{method:"POST"});
+let data=await res.json();
+room=data.room;
+player=1;
+document.getElementById("roomDisplay").innerHTML="Room: "+room;
+document.getElementById("status").innerHTML="Waiting for Player 2...";
+}
+
+async function joinRoom(){
+room=document.getElementById("roomCode").value;
+let res=await fetch("/join_room",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({room})
+});
+let data=await res.json();
+
+if(data.status=="joined"){
+player=2;
+startGame();
+alert("Game Started!");
+}
+}
+
+function startGame(){
+document.getElementById("menu").style.display="none";
+document.getElementById("game").style.display="block";
+document.getElementById("guessBtn").classList.add("active");
+}
+
+async function play(){
+let val=document.getElementById("inputBox").value;
+if(!val) return;
+
+let res=await fetch("/guess",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({room,guess:val,player})
+});
+
+let data=await res.json();
+
+// auto clear input
+document.getElementById("inputBox").value="";
+
+document.getElementById("lives").innerText=data.lives;
+
+if(data.result=="wait"){
+document.getElementById("result").innerHTML="⏳ Wait your turn";
+return;
+}
+
+if(data.result=="higher")
+document.getElementById("result").innerHTML="🔺 Higher";
+
+else if(data.result=="lower")
+document.getElementById("result").innerHTML="🔻 Lower";
+
+else if(data.result=="correct")
+document.getElementById("result").innerHTML="🎉 Correct! Number: "+data.number;
+
+else if(data.result=="lost")
+document.getElementById("result").innerHTML="💀 Game Over! Number: "+data.number;
+}
+</script>
+
+</body>
+</html>
